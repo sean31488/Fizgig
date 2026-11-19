@@ -3648,7 +3648,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8", extra=extra)
         if path == "/welcome.mp4":                  # the welcome popup's tour (it ships with Fizgig: no network)
             return self._stream(os.path.join(STATIC_DIR, "welcome_v8.mp4"), attachment=False)  # ranged: it seeks
-        if path in ("/app.js", "/style.css", "/qrcode.js"):
+        if path in ("/app.js", "/style.css", "/qrcode.js", "/yolo_prep.js"):
             return self._file(os.path.join(STATIC_DIR, path[1:]),
                               "application/javascript; charset=utf-8" if path.endswith(".js") else "text/css")
         if path == "/icon.png":
@@ -5418,7 +5418,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as e:
                     return self.json({"error": str(e)}, 400)
             if path in ("/api/prep/run", "/api/look/scan", "/api/look/move", "/api/masks/make", "/api/dupes/scan",
-                        "/api/dupes/move"):
+                        "/api/dupes/move", "/api/masks/yolo"):
                 folder = str(b.get("folder") or "")
                 norm = lambda p: os.path.normcase(os.path.abspath(p or "."))
                 with _lock:
@@ -5443,6 +5443,10 @@ class Handler(BaseHTTPRequestHandler):
                     if path == "/api/look/scan":
                         captions.unload()
                         return self.json(prep_jobs.look_scan(folder, b.get("baselines") or []))
+                    if path == "/api/masks/yolo":   # fork: Custom YOLO (dataset/yolo_prep.py)
+                        captions.unload()
+                        from fizgig.dataset import yolo_prep
+                        return self.json(yolo_prep.start(folder, str(b.get("model") or ""), b.get("pad", 20)))
                     if path == "/api/masks/make":
                         captions.unload()
                         sam = None
